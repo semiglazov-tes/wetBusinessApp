@@ -51,6 +51,25 @@ namespace WetBusinessApp.Infrastructure.Storage.Repositories
             }
            
         }
+
+        public async Task<Result<User>> GetByRefreshTokenHash(string refreshTokenHash)
+        {
+            try
+            {
+                var userEntity = await _dbContext.Users.FirstOrDefaultAsync(u => u.RefreshTokenHash == refreshTokenHash);
+                if (userEntity == null)
+                {
+                    return Result<User>.Fail("Пользователь с данным refresh token не найден");
+                }
+
+                var user = userEntity.UserEntityToUser();
+                return Result<User>.Ok(user);
+            }
+            catch (Exception e)
+            {
+                return Result<User>.Fail("Ошибка при получении пользователя по refresh token");
+            }
+        }
         
         public async Task<List<User>> GetAllUser()
         {
@@ -64,16 +83,16 @@ namespace WetBusinessApp.Infrastructure.Storage.Repositories
             return users;
         }
         
-        public async Task<Result> UpdateRefreshTokenData(Guid userId, string refreshToken, DateTime refreshTokenExpiryTime)
+        public async Task<Result> UpdateRefreshTokenData(Guid userId, string refreshTokenHash, DateTime refreshTokenExpiryTime)
         {
             try
             {
                 var userEntity =  await _dbContext.Users.FirstAsync(u => u.Id == userId);
-                userEntity.RefreshToken = refreshToken;
+                userEntity.RefreshTokenHash = refreshTokenHash;
                 userEntity.RefreshTokenExpiryTime = refreshTokenExpiryTime;
                 
                 _dbContext.Attach(userEntity);
-                _dbContext.Entry(userEntity).Property(u => u.RefreshToken).IsModified = true;
+                _dbContext.Entry(userEntity).Property(u => u.RefreshTokenHash).IsModified = true;
                 _dbContext.Entry(userEntity).Property(u => u.RefreshTokenExpiryTime).IsModified = true;
 
                 await _dbContext.SaveChangesAsync();
@@ -84,6 +103,32 @@ namespace WetBusinessApp.Infrastructure.Storage.Repositories
                 return Result.Fail("Ошибка при обновлении данных Refresh Token");
             }
             
+        }
+
+        public async Task<Result> RevokeRefreshTokenByHash(string refreshTokenHash)
+        {
+            try
+            {
+                var userEntity = await _dbContext.Users.FirstOrDefaultAsync(u => u.RefreshTokenHash == refreshTokenHash);
+                if (userEntity == null)
+                {
+                    return Result.Fail("Пользователь с данным refresh token не найден");
+                }
+
+                userEntity.RefreshTokenHash = null;
+                userEntity.RefreshTokenExpiryTime = null;
+
+                _dbContext.Attach(userEntity);
+                _dbContext.Entry(userEntity).Property(u => u.RefreshTokenHash).IsModified = true;
+                _dbContext.Entry(userEntity).Property(u => u.RefreshTokenExpiryTime).IsModified = true;
+
+                await _dbContext.SaveChangesAsync();
+                return Result.Ok();
+            }
+            catch (Exception e)
+            {
+                return Result.Fail("Ошибка при отзыве Refresh Token");
+            }
         }
     }
 }

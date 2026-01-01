@@ -12,6 +12,9 @@ namespace WetBusinessApp.Infrastructure.Storage.Configuration
             builder.Property(u => u.UserName).IsRequired();
             builder.Property(u => u.UserEmail).IsRequired();
             builder.Property(u => u.PasswordHash).IsRequired();
+            // RefreshTokenHash/ExpiryTime могут быть null (пользователь ещё не логинился или сделал logout)
+            builder.Property(u => u.RefreshTokenHash).IsRequired(false);
+            builder.Property(u => u.RefreshTokenExpiryTime).IsRequired(false);
         }
     }
 }

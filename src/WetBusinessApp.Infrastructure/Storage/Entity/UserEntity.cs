@@ -6,34 +6,35 @@ namespace WetBusinessApp.Infrastructure.Storage.Entity
     public class UserEntity
     {
         [Column("Id")]
-        public Guid Id { get;}
+        public Guid Id { get; private set; }
 
         [Column("Name")]
-        public string UserName { get;}
+        public string UserName { get; private set; } = null!;
 
         [Column("Email")]
-        public string UserEmail { get;}
+        public string UserEmail { get; private set; } = null!;
 
         [Column("Password")]
-        public string PasswordHash { get;}
+        public string PasswordHash { get; private set; } = null!;
         
-        [Column("RefreshToken")]
-        public string? RefreshToken { get; set; }
+        [Column("RefreshTokenHash")]
+        public string? RefreshTokenHash { get; set; }
         
         [Column("RefreshTokenExpiryTime")]
         public DateTime? RefreshTokenExpiryTime { get; set; }
         
-        private UserEntity(string userName, string userEmail, string passwordHash, string? refreshToken = null, DateTime? refreshTokenExpiryTime = null)
+        // EF Core
+        private UserEntity() { }
+
+        public static UserEntity Create(Guid id, string userName, string userEmail, string passwordHash)
         {
-            UserName = userName;
-            UserEmail = userEmail;
-            PasswordHash = passwordHash;
-            RefreshToken = refreshToken;
-            RefreshTokenExpiryTime = refreshTokenExpiryTime;
-        }
-        public static UserEntity Create(string userName, string userEmail, string passwordHash, string? refreshToken = null, DateTime? refreshTokenExpiryTime = null)
-        {
-            return new UserEntity(userName, userEmail, passwordHash, refreshToken, refreshTokenExpiryTime);
+            return new UserEntity
+            {
+                Id = id,
+                UserName = userName,
+                UserEmail = userEmail,
+                PasswordHash = passwordHash
+            };
         }
     }
 }

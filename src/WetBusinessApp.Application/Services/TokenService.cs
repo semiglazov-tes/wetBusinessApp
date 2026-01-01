@@ -1,5 +1,6 @@
 using WetBusinessApp.Application.Abstractions.Auth;
 using WetBusinessApp.Application.DTO;
+using WetBusinessApp.Application.Security;
 using WetBusinessApp.Domain;
 using WetBusinessApp.Domain.Entities;
 
@@ -20,9 +21,11 @@ public class TokenService
     {
         var accessToken = _jwtTokenService.GenerateAccessToken(user);
         var refreshToken = _jwtTokenService.GenerateRefreshToken();
+        var refreshTokenHash = RefreshTokenHasher.Hash(refreshToken);
         
         var userId = user.Id;
-        var getUserRefreshTokenDataResult = await _userService.UpdateRefreshTokenData(userId, refreshToken, _jwtTokenService.RefreshTokenExpires);
+        var getUserRefreshTokenDataResult =
+            await _userService.UpdateRefreshTokenData(userId, refreshTokenHash, _jwtTokenService.RefreshTokenExpires);
         if (!getUserRefreshTokenDataResult.IsSuccess) 
         {
             return Result<AuthDTO>.Fail(getUserRefreshTokenDataResult.Error);
@@ -33,10 +36,6 @@ public class TokenService
         return accessAndRefreshTokenResult;
     }
 
-    public Result<string> GetUserNameFromExpiredToken(string expiredAccessToken)
-    {
-        var getUserNameFromExpiredTokenResult =  _jwtTokenService.GetUserNameFromExpiredToken(expiredAccessToken);
-        return getUserNameFromExpiredTokenResult;
-    }
+    // Больше не используем refresh через expired access token; refresh делаем по refresh token (cookie) + БД.
 
 }

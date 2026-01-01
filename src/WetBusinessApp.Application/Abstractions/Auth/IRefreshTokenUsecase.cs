@@ -5,5 +5,5 @@ namespace WetBusinessApp.Application.Abstractions.Auth;
 
 public interface IRefreshTokenUseCase
 {
-    Task<Result<AuthDTO>> ExecuteAsync(string expiredAccessToken, string refreshToken);
+    Task<Result<AuthDTO>> ExecuteAsync(string refreshToken);
 }

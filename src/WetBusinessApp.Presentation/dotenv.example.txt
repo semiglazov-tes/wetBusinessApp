@@ -1,0 +1,6 @@
+Пример содержимого файла .env (создайте файл ".env" рядом с Program.cs проекта WetBusinessApp.Presentation)
+
+AuthSettings__SecretKey=PUT_YOUR_SECRET_HERE
+DB_PASSWORD=PUT_DB_PASSWORD_HERE
+
+

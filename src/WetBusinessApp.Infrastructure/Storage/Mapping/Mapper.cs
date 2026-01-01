@@ -7,11 +7,20 @@ public static  class Mapper
 {
     public static UserEntity UserToUserEntity(this User user)
     {
-        return UserEntity.Create(user.UserName, user.UserEmail, user.PasswordHash, user.RefreshToken, user.RefreshTokenExpiryTime);
+        var entity = UserEntity.Create(user.Id, user.UserName, user.UserEmail, user.PasswordHash);
+        entity.RefreshTokenHash = user.RefreshTokenHash;
+        entity.RefreshTokenExpiryTime = user.RefreshTokenExpiryTime;
+        return entity;
     }
     
     public static User UserEntityToUser(this UserEntity? userEntity)
     {
-        return User.Create(userEntity.Id, userEntity.UserName, userEntity.UserEmail, userEntity.PasswordHash, userEntity.RefreshToken, userEntity.RefreshTokenExpiryTime);
+        return User.Create(
+            userEntity.Id,
+            userEntity.UserName,
+            userEntity.UserEmail,
+            userEntity.PasswordHash,
+            userEntity.RefreshTokenHash,
+            userEntity.RefreshTokenExpiryTime);
     }
 }

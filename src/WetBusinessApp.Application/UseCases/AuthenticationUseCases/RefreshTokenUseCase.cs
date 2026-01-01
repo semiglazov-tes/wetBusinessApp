@@ -1,6 +1,7 @@
 using WetBusinessApp.Application.Abstractions.Auth;
 using WetBusinessApp.Application.DTO;
 using WetBusinessApp.Application.Services;
+using WetBusinessApp.Application.Security;
 using WetBusinessApp.Domain;
 
 namespace WetBusinessApp.Application.UseCases.AuthenticationUseCases;
@@ -16,18 +17,15 @@ public class RefreshTokenUseCase:IRefreshTokenUseCase
         _tokenService = tokenService;
     }
     
-    public async Task<Result<AuthDTO>> ExecuteAsync(string expiredAccessToken, string refreshToken)
+    public async Task<Result<AuthDTO>> ExecuteAsync(string refreshToken)
     {
-        var getUserNameFromExpiredTokenResult = _tokenService.GetUserNameFromExpiredToken(expiredAccessToken);
-        if (!getUserNameFromExpiredTokenResult.IsSuccess)
-        {
-            return Result<AuthDTO>.Fail(getUserNameFromExpiredTokenResult.Error);
-        }
-        
-        var getUserResult = await _userService.GetUserByName(getUserNameFromExpiredTokenResult.Value);
+        var refreshTokenHash = RefreshTokenHasher.Hash(refreshToken);
+        var getUserResult = await _userService.GetUserByRefreshTokenHash(refreshTokenHash);
         if (!getUserResult.IsSuccess) return Result<AuthDTO>.Fail(getUserResult.Error);
+
         var user = getUserResult.Value;
-        if(user.RefreshToken != refreshToken || user.RefreshTokenExpiryTime <= DateTime.UtcNow) return Result<AuthDTO>.Fail("refresh токен невалидный, либо просрочен");
+        if (user.RefreshTokenExpiryTime == null || user.RefreshTokenExpiryTime <= DateTime.UtcNow)
+            return Result<AuthDTO>.Fail("refresh токен просрочен");
         
         var getRefreshTokenResult = await _tokenService.GetAccessAndRefreshToken(getUserResult.Value);
         if (!getRefreshTokenResult.IsSuccess) return Result<AuthDTO>.Fail(getRefreshTokenResult.Error);

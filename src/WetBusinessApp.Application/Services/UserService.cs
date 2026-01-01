@@ -25,10 +25,23 @@ public class UserService
         return getUserResult;
     }
 
-    public async Task<Result> UpdateRefreshTokenData(Guid userId, string refreshToken, DateTime refreshTokenExpires)
+    public async Task<Result<User>> GetUserByRefreshTokenHash(string refreshTokenHash)
     {
-        var getUserRefreshTokenDataResult = await _userStorage.UpdateRefreshTokenData(userId, refreshToken, refreshTokenExpires);
+        var getUserResult = await _userStorage.GetByRefreshTokenHash(refreshTokenHash);
+        return getUserResult;
+    }
+
+    public async Task<Result> UpdateRefreshTokenData(Guid userId, string refreshTokenHash, DateTime refreshTokenExpires)
+    {
+        var getUserRefreshTokenDataResult =
+            await _userStorage.UpdateRefreshTokenData(userId, refreshTokenHash, refreshTokenExpires);
         return getUserRefreshTokenDataResult;
+    }
+
+    public async Task<Result> RevokeRefreshTokenByHash(string refreshTokenHash)
+    {
+        var revokeResult = await _userStorage.RevokeRefreshTokenByHash(refreshTokenHash);
+        return revokeResult;
     }
     
 }

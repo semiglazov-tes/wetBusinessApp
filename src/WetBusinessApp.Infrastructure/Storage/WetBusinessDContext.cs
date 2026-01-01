@@ -18,7 +18,19 @@ namespace WetBusinessApp.Infrastructure.DB
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
-            optionsBuilder.UseNpgsql(_configuration.GetConnectionString("WetBusinessDatabase"));
+            var connectionString = _configuration.GetConnectionString("WetBusinessDatabase");
+            if (string.IsNullOrWhiteSpace(connectionString))
+                throw new InvalidOperationException("ConnectionStrings:WetBusinessDatabase не задан");
+
+            // Позволяет хранить пароль отдельно в .env/ENV (DB_PASSWORD)
+            // Пример в appsettings: Password={DB_PASSWORD}
+            var dbPassword = _configuration["DB_PASSWORD"];
+            if (!string.IsNullOrWhiteSpace(dbPassword))
+            {
+                connectionString = connectionString.Replace("{DB_PASSWORD}", dbPassword);
+            }
+
+            optionsBuilder.UseNpgsql(connectionString);
         }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)

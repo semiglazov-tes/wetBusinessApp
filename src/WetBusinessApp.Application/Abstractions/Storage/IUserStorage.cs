@@ -9,7 +9,11 @@ public interface IUserStorage
      
      Task<Result<User>> GetByUserName(string userName);
 
-     Task<Result> UpdateRefreshTokenData(Guid userId, string refreshToken, DateTime refreshTokenExpiryTime);
+     Task<Result<User>> GetByRefreshTokenHash(string refreshTokenHash);
+
+     Task<Result> UpdateRefreshTokenData(Guid userId, string refreshTokenHash, DateTime refreshTokenExpiryTime);
+
+     Task<Result> RevokeRefreshTokenByHash(string refreshTokenHash);
 
      Task<List<User>> GetAllUser();
 }

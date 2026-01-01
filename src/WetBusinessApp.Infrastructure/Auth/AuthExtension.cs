@@ -15,22 +15,15 @@ public static class AuthExtension
         servicesCollection.AddScoped<IJwtTokenService,JwtTokenService>(); 
         servicesCollection.AddScoped<IPasswordHasher,PasswordHasher>(); 
 
-        var authSettings = configuration.GetSection(nameof(AuthSettings)).Get<AuthSettings>();
+        var authSettings = configuration.GetSection(nameof(AuthSettings)).Get<AuthSettings>()!;
         var issuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(authSettings.SecretKey));
 
         servicesCollection.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(o =>
             {
-                o.TokenValidationParameters = new TokenValidationParameters().Generate(issuerSigningKey);
-                o.Events = new JwtBearerEvents
-                {
-                    OnMessageReceived = context =>
-                    {
-                        context.Token = context.Request.Cookies["accessToken"];
-                        return Task.CompletedTask;
-                    }
-                };
-
+                // Access token принимаем стандартно через заголовок Authorization: Bearer <token>
+                o.TokenValidationParameters = new TokenValidationParameters()
+                    .Generate(issuerSigningKey, authSettings.Issuer, authSettings.Audience);
             });
     }
 }

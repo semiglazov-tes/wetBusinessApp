@@ -13,13 +13,15 @@ namespace WetBusinessApp.Infrastructure.Auth;
 public class JwtTokenService:IJwtTokenService
 {
     private readonly SymmetricSecurityKey _issuerSigningKey;
-    private readonly DateTime _accessTokenExpires;
-    public DateTime RefreshTokenExpires { get;}
+    private readonly AuthSettings _settings;
+    public DateTime RefreshTokenExpires => DateTime.UtcNow.Add(_settings.RefreshTokenExpires);
 
     private List<Claim> CreateClaims(User user)
     {
         var claims = new List<Claim>
         {
+            new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new Claim("userEmail", user.UserEmail),
             new Claim(ClaimTypes.Name,user.UserName)
         };
@@ -28,17 +30,20 @@ public class JwtTokenService:IJwtTokenService
     
     public JwtTokenService(IOptions<AuthSettings> authOptions)
     {
-        _accessTokenExpires = DateTime.Now.Add(authOptions.Value.AccessTokenExpires);
-        RefreshTokenExpires = DateTime.UtcNow.Add(authOptions.Value.RefreshTokenExpires);
-        _issuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(authOptions.Value.SecretKey));
+        _settings = authOptions.Value;
+        _issuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_settings.SecretKey));
     }
     public string GenerateAccessToken(User user)
     {
+       var now = DateTime.UtcNow;
        var claims =  CreateClaims(user);
        var signinCredentials = new SigningCredentials(_issuerSigningKey, SecurityAlgorithms.HmacSha256);
 
         var jwtTokenOptions = new JwtSecurityToken(
-            expires: _accessTokenExpires,
+            issuer: _settings.Issuer,
+            audience: _settings.Audience,
+            notBefore: now,
+            expires: now.Add(_settings.AccessTokenExpires),
             claims: claims,
             signingCredentials:signinCredentials
         );
@@ -60,7 +65,21 @@ public class JwtTokenService:IJwtTokenService
     
     public Result<string>  GetUserNameFromExpiredToken(string token)
     {
-        var tokenValidationParameters = new TokenValidationParameters().Generate(_issuerSigningKey);
+        // Для "expired token" нужно отключать ValidateLifetime, иначе refresh после exp невозможен.
+        var tokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = _issuerSigningKey,
+
+            ValidateIssuer = true,
+            ValidIssuer = _settings.Issuer,
+
+            ValidateAudience = true,
+            ValidAudience = _settings.Audience,
+
+            ValidateLifetime = false,
+            ClockSkew = TimeSpan.Zero
+        };
         var tokenHandler = new JwtSecurityTokenHandler();
         SecurityToken securityToken;
         var principal = tokenHandler.ValidateToken(token, tokenValidationParameters, out securityToken);
